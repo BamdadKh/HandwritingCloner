@@ -1,6 +1,6 @@
 # Design
 
-A proposal. None of this is built yet, and details will change once we see real stroke data.
+A proposal. None of this is built yet, and details will change once real stroke data is available.
 
 ## Pipeline
 
@@ -8,14 +8,14 @@ A proposal. None of this is built yet, and details will change once we see real 
 problem or request
       |
       v
-Solver (Claude Haiku 5.5 + your similar worked examples)
+Solver (Claude Haiku 5.5 + similar worked examples)
       |  page description (JSON)
       v
 Layout (positions, line wrapping, collision checks)
       |
       +-- text ----------> cursive pen model
-      +-- math ----------> TeX positions + your symbols
-      +-- shapes/arrows -> geometry + your wobble
+      +-- math ----------> TeX positions + writer's symbols
+      +-- shapes/arrows -> geometry + writer's wobble
       |
       v
 Pressure and width model
@@ -42,7 +42,7 @@ What the solver produces and the renderer draws. Positions are fractions of page
 
 Other types: `line`, `circle`, `axes`, `curve`, `cross_out`.
 
-An LLM is likely to be rough at exact positions. So the layout step, not the solver, should settle final spacing and prevent overlaps.
+An LLM is likely to be rough at exact positions. So the layout step, not the solver, settles final spacing and prevents overlaps.
 
 ## Stroke formats
 
@@ -52,7 +52,7 @@ An LLM is likely to be rough at exact positions. So the layout step, not the sol
 | Pen model | dx, dy, pen up (even spacing, scaled to line height) |
 | After pressure model | x, y, pressure, width, speed |
 
-Keep the raw files untouched and generate everything else from them.
+Raw files are kept untouched, and everything else is generated from them.
 
 ## Code layout
 
@@ -73,7 +73,7 @@ Data and checkpoints live outside the repository. The code takes their location 
 
 ## Solver details
 
-- Store each worked problem as: subject, topic, problem, your solution, page image.
-- Pick examples by subject and topic first. Add smarter search only if that picks badly.
-- Keep a short written "how I solve things" note, which you correct by hand.
-- Check numerical or symbolic answers separately where possible (for example with SymPy) before writing them out.
+- Each worked problem is stored as: subject, topic, problem, the writer's solution, page image.
+- Examples are picked by subject and topic first. Smarter search is added only if that picks badly.
+- A short "how I solve things" note is kept and corrected by hand.
+- Numerical or symbolic answers are checked separately where possible (for example with SymPy) before being written out.
