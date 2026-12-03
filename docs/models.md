@@ -7,7 +7,7 @@
 | Read `.rm` files | `rmscene` library | existing | no |
 | Cursive text to strokes | Graves-style LSTM with attention | **custom** | yes: public data, then the writer's |
 | Pressure, width, speed | small 1D network | **custom** | yes: the writer's data only |
-| Math symbols and layout | writer's symbol samples + TeX-style layout | **custom** (layout from a TeX engine) | not at first |
+| Math symbols and layout | writer's symbol samples + TeX-style layout | **custom** | not at first |
 | Diagrams and arrows | geometry + the writer's wobble statistics | **custom** | fit, not trained |
 | Solve problems, plan pages | Claude Haiku 5.5 first, via `claude -p` on a Claude Pro plan | existing | no |
 | Transcribe old pages | Claude Haiku 5.5 (image input) | existing | no |
@@ -53,8 +53,8 @@ Public datasets don't include reMarkable pressure. So the pen model learns shape
 ## Math
 
 1. Write the expression in LaTeX.
-2. A TeX engine computes where each symbol goes (its position boxes).
-3. Each symbol is replaced with one of the writer's own samples, varied slightly.
+2. `maths/parse.py` reads the subset solutions use, and `maths/layout.py` places each symbol following TeX's rules. No TeX installation is needed.
+3. Each symbol is one of the writer's own samples, varied slightly. Missing ones come from the pen model (letters and digits) or built-in shapes.
 4. Fraction bars, roots and brackets are drawn as stretched strokes.
 
 Words inside math pages ("so", "therefore") go through the cursive model. A learned math generator can come later; [DiffMath](https://arxiv.org/pdf/2606.19939) is a candidate paper (not yet read).

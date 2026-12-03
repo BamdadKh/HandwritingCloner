@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from ..data.samples import Sample
+from ..data.samples import Sample, save_samples
 from .model import PenModel, loss_fn
 
 UNKNOWN = "\x00"
@@ -74,6 +74,9 @@ def train(
 ) -> float:
     """Train, saving the checkpoint with the lowest held-out loss.
 
+    The held-out lines are saved beside it (``pen.held-out.jsonl`` for
+    ``pen.pt``) for the blind test.
+
     With ``init`` this fine-tunes: character set and scale come from that
     checkpoint. ``freeze_first`` keeps the first layer and the window fixed.
     """
@@ -104,6 +107,8 @@ def train(
     best = float("inf")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if validation:
+        save_samples(validation, out.with_suffix(".held-out.jsonl"))
 
     for epoch in range(1, epochs + 1):
         model.train()

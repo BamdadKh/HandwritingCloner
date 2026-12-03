@@ -1,6 +1,6 @@
 # Design
 
-Parts of this are built (see [next-steps.md](next-steps.md)). Details will change once real stroke data is available.
+This is built, but only tried on synthetic data (see [next-steps.md](next-steps.md)). Details will change once real stroke data is available.
 
 ## Pipeline
 
@@ -21,7 +21,7 @@ Layout (positions, line wrapping, collision checks)
 Pressure and width model
       |
       v
-Strokes -> preview image now, reMarkable later
+Strokes -> preview image, or a reMarkable notebook
 ```
 
 ## Page description
@@ -61,12 +61,14 @@ HandwritingCloner/
   docs/
   examples/     sample page description
   src/handwriting/
-    ink/        read, resample, draw strokes
-    data/       calibration sheets, line splitting, IAM-OnDB loader
+    ink/        read, write, resample, draw strokes
+    data/       calibration sheets, line and symbol splitting, IAM-OnDB loader
     pen/        cursive model: train, sample
     pressure/   pressure and width model
+    maths/      LaTeX parser, layout, symbols
     render/     page description and shapes
-    solver/     example retrieval, claude -p calls
+    solver/     example retrieval, claude -p calls, answer checking
+    judge.py    blind test
   tests/
 ```
 
@@ -77,4 +79,5 @@ Data and checkpoints live outside the repository, in the folder named by `HANDWR
 - Each worked problem is stored as: subject, topic, problem, the writer's solution, page image.
 - Examples are picked by subject and topic first. Smarter search is added only if that picks badly.
 - A short "how I solve things" note is kept and corrected by hand.
-- Numerical or symbolic answers are checked separately where possible (for example with SymPy) before being written out.
+- The call has no tools and loads no CLAUDE.md or plugins.
+- The math is checked with SymPy before being written out: identities at random points, answers by substitution, integrals by differentiating. A wrong step is sent back once; if it is still wrong, nothing is written. What cannot be read is listed as unchecked.

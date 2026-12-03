@@ -5,6 +5,7 @@ Anything outside the subset raises :class:`MathError` rather than being
 guessed at.
 """
 
+import re
 from dataclasses import dataclass, field
 
 
@@ -133,10 +134,14 @@ CHARACTERS = {
     ",": (",", "punct"), ";": (";", "punct"), ":": (":", "rel"), "|": ("|", "ord"), "'": ("′", "ord"),
 }
 
+# Deeper nesting than this is not something anyone writes by hand.
+MAX_DEPTH = 40
+
 DELIMITERS = {"(", ")", "[", "]", "|", ".", "\\{", "\\}", "\\langle", "\\rangle", "\\|", "\\lvert", "\\rvert"}
 
 
-def tokenize(source: str) -> list[str]:
+def tokenize(source: str) -> list[tuple[str, int]]:
+    """Tokens with the position each starts at. Whitespace is skipped."""
     tokens, i = [], 0
     while i < len(source):
         c = source[i]
@@ -146,12 +151,12 @@ def tokenize(source: str) -> list[str]:
                 j += 1
             if j == i + 1:
                 j = min(i + 2, len(source))
-            tokens.append(source[i:j])
+            tokens.append((source[i:j], i))
             i = j
         elif c.isspace():
             i += 1
         else:
-            tokens.append(c)
+            tokens.append((c, i))
             i += 1
     return tokens
 
@@ -161,9 +166,10 @@ class _Parser:
         self.source = source
         self.tokens = tokenize(source)
         self.pos = 0
+        self.depth = 0
 
     def peek(self):
-        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+        return self.tokens[self.pos][0] if self.pos < len(self.tokens) else None
 
     def take(self):
         token = self.peek()
@@ -203,16 +209,38 @@ class _Parser:
         return self.atom()
 
     def raw_group(self) -> str:
-        """The literal text of a braced group, for \\text and environment names."""
+        """The literal text of a braced group, for text commands and environment names.
+
+        Read from the source rather than the tokens, so spaces survive.
+        """
         self.expect("{")
-        depth, parts = 1, []
+        start = self.tokens[self.pos - 1][1] + 1
+        depth = 1
         while True:
             token = self.take()
             depth += token == "{"
             depth -= token == "}"
             if depth == 0:
-                return "".join(parts)
-            parts.append(token)
+                end = self.tokens[self.pos - 1][1]
+                return self.source[start:end]
+
+    def text_group(self) -> str:
+        """The words of a text command. Math or commands inside are not supported."""
+        text = re.sub(r"\\[,;: ]|(?<!\\)~", " ", self.raw_group())
+        if re.search(r"(?<!\\)\$|\\(?![{}%$#&_])", text):
+            raise MathError(f"only plain words may go in \\text: {text!r}")
+        # Unescaped braces only group; escaped ones are written.
+        return re.sub(r"\\(.)", r"\1", re.sub(r"(?<!\\)[{}]", "", text))
+
+    def skip_row_gap(self):
+        """The optional ``*`` and ``[4pt]`` after ``\\``."""
+        if self.peek() == "*":
+            self.take()
+        if self.peek() == "[":
+            start = self.tokens[self.pos][1]
+            found = re.match(r"\[\s*-?[\d.]+\s*(pt|em|ex|mm|cm)\s*\]", self.source[start:])
+            while found and self.pos < len(self.tokens) and self.tokens[self.pos][1] < start + found.end():
+                self.take()
 
     def delimiter(self) -> str:
         token = self.take()
@@ -222,6 +250,14 @@ class _Parser:
                 "\\lvert": "|", "\\rvert": "|"}.get(token, token)
 
     def atom(self):
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            raise MathError(f"nested too deeply: {self.source[:60]!r}")
+        node = self._atom()
+        self.depth -= 1
+        return node
+
+    def _atom(self):
         token = self.take()
         if token == "{":
             body = self.row(stops=("}",))
@@ -259,8 +295,8 @@ class _Parser:
                 index = self.row(stops=("]",))
                 self.expect("]")
             return Sqrt(self.argument(), index)
-        if name in ("text", "textrm", "mathrm", "operatorname", "textit", "mbox"):
-            return Text(self.raw_group())
+        if name in ("text", "textrm", "operatorname", "textit", "mbox"):
+            return Text(self.text_group())
         if name == "left":
             left = self.delimiter()
             body = self.row(stops=("\\right",))
@@ -281,6 +317,8 @@ class _Parser:
         while True:
             cells.append(self.row(stops=("&", "\\\\", "\\end")))
             token = self.take()
+            if token == "\\\\":
+                self.skip_row_gap()
             if token == "\\\\" or token == "\\end":
                 if any(c.items for c in cells) or token == "\\\\":
                     rows.append(cells)

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Writes text, diagrams and math in a particular person's handwriting"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["numpy", "pillow", "rmscene", "torch"]
+dependencies = ["numpy", "pillow", "rmscene", "sympy", "torch"]
 
 [project.optional-dependencies]
 test = ["pytest"]

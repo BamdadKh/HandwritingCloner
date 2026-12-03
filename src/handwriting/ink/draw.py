@@ -16,13 +16,16 @@ def draw(
 ) -> Image.Image:
     """Black strokes on white, with coordinates taken as pixels.
 
-    A stroke with pressure values (0 to 1) varies in thickness with them.
+    A stroke with width values (quarter pixels, as in ``.rm`` files) is drawn
+    that thick. Otherwise pressure values (0 to 1) vary ``line_width``.
     """
     image = Image.new("L", (size[0] * supersample, size[1] * supersample), 255)
     pen = ImageDraw.Draw(image)
     for stroke in strokes:
         points = stroke.xy * supersample
-        if stroke.pressure is None:
+        if stroke.width is not None:
+            widths = np.maximum(stroke.width / 4, 1.0)
+        elif stroke.pressure is None:
             widths = np.full(len(points), line_width)
         else:
             widths = line_width * (0.5 + np.clip(stroke.pressure, 0, 1))
@@ -39,7 +42,8 @@ def draw(
 def fit(strokes: list[Stroke], width: int = 1404, margin: int = 40) -> tuple[list[Stroke], tuple[int, int]]:
     """Move and scale strokes to fill an image of the given width."""
     x0, y0, x1, y1 = bounds(strokes)
-    scale = (width - 2 * margin) / max(x1 - x0, 1e-9)
+    # A lone dot or upright line must not be blown up without limit.
+    scale = (width - 2 * margin) / max(x1 - x0, y1 - y0, 100.0)
     height = int(np.ceil((y1 - y0) * scale)) + 2 * margin
     moved = translate_scale(strokes, margin - x0 * scale, margin - y0 * scale, scale)
     return moved, (width, height)
