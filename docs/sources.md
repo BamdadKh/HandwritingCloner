@@ -15,7 +15,7 @@ Checked 2026-12-02. Nothing here has been run or benchmarked yet.
 | https://arxiv.org/html/2404.10690v2 | MathWriting size, format, license |
 | https://github.com/google-research/inksight | converts handwriting photos to strokes (Apache 2.0 code) |
 
-InkSight isn't in the main plan. It could help if you ever want to use paper handwriting.
+InkSight isn't in the main plan. It could help if paper handwriting is ever used.
 
 Claude model names and prices come from Anthropic reference material cached 2026-11-03. Check current pricing before relying on it.
 
@@ -25,7 +25,7 @@ Plan and credit rules, from official help articles:
 - https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans
 - https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan
 
-Whether Haiku 5.5 is good enough for your problems and handwriting is untested.
+Whether Haiku 5.5 is good enough for these problems and this handwriting is untested.
 
 ## Seen only in search results
 
@@ -34,7 +34,7 @@ Whether Haiku 5.5 is good enough for your problems and handwriting is untested.
 
 ## Not verified
 
-- The Graves design details are from my knowledge of the paper, not re-read today.
+- The Graves design details come from prior knowledge of the paper, which was not re-read.
 - That SDT generates one character at a time.
 - All data amounts, costs, and what fits in 8 GB are estimates.
 - The DiffInk paper (file too large to fetch) and DiffMath (not read).
