@@ -1,0 +1,22 @@
+# Handwriting samples (private: this repo is public)
+*.rm
+*.rmdoc
+data/
+samples/
+
+# Model checkpoints
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and local settings
+.env
+.env.*
+.claude/
