@@ -7,8 +7,8 @@ import torch
 from torch import nn
 
 from ..data.samples import Sample
-from ..ink.offsets import normalize_line, to_offsets
-from ..ink.stroke import Stroke
+from ..ink.offsets import SPACING, line_height, to_offsets
+from ..ink.stroke import Stroke, resample, translate_scale
 
 
 class PressureModel(nn.Module):
@@ -72,18 +72,25 @@ class Presser:
         self.mean, self.std = np.array(saved["mean"]), np.array(saved["std"])
 
     @torch.no_grad()
-    def __call__(self, strokes: list[Stroke]) -> list[Stroke]:
-        """Returns the line normalised to unit height, with the extra channels.
+    def __call__(self, strokes: list[Stroke], height: float | None = None) -> list[Stroke]:
+        """The strokes with the extra channels, resampled but not moved.
 
-        Pressure is scaled to 0-1. Width and speed stay in tablet units.
+        ``height`` is the line height in the strokes' own units, measured from
+        them if not given. Pressure is scaled to 0-1. Width is returned in the
+        strokes' units (quarter pixels once those are page pixels), so scaling
+        the line scales it too. Speed stays in tablet units.
         """
-        normalized = normalize_line(strokes)
-        offsets = torch.from_numpy(to_offsets(normalized))[None]
+        strokes = [s for s in strokes if len(s)]
+        if not strokes:
+            return []
+        height = height or line_height(strokes)
+        unit = [resample(s, SPACING) for s in translate_scale(strokes, scale=1 / height)]
+        offsets = torch.from_numpy(to_offsets(unit))[None]
         values = self.model(offsets)[0].numpy() * self.std + self.mean
         values = np.clip(values, 0, None)
         out, start = [], 0
-        for stroke in normalized:
+        for stroke in unit:
             part = values[start : start + len(stroke)]
             start += len(stroke)
             out.append(Stroke(stroke.xy, np.clip(part[:, 0] / 255, 0, 1), part[:, 1], part[:, 2]))
-        return out
+        return translate_scale(out, scale=height)

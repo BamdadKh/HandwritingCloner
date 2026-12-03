@@ -1,8 +1,8 @@
 # HandwritingCloner
 
-A program that writes in a particular person's cursive handwriting, including math, diagrams and arrows, and works problems the way that person does. The first output is a preview image. Writing to a reMarkable tablet is planned for later.
+A program that writes in a particular person's cursive handwriting, including math, diagrams and arrows, and works problems the way that person does. The output is a preview image, and optionally a reMarkable notebook that has not been tried on a tablet.
 
-**Status:** early. The code runs on synthetic data; no real handwriting has been used yet, and math layout is not built. Details are in [docs/next-steps.md](docs/next-steps.md).
+**Status:** early. The code runs on synthetic data; no real handwriting has been used yet. Details are in [docs/next-steps.md](docs/next-steps.md).
 
 ## How it works
 
@@ -35,11 +35,13 @@ Commands, as `python -m handwriting <command>`:
 | `sheets` | makes the calibration PDFs |
 | `redraw` | redraws `.rm` or `.rmdoc` pages as images |
 | `import-lines` | turns written sentence sheets into training samples |
+| `import-symbols` | turns written symbol sheets into the writer's math symbols |
 | `import-iam` | turns IAM-OnDB into training samples |
 | `train-pen` | trains the pen model, or fine-tunes it with `--init` |
+| `blind-test` | mixes real and generated lines on one sheet, with a key |
 | `train-pressure` | trains the pressure and width model |
 | `render` | renders a page description such as [examples/page.json](examples/page.json) |
-| `solve` | solves a problem with Claude and renders the page |
+| `solve` | solves a problem with Claude, checks the math and renders the page |
 
 Each command lists its options with `--help`. Data, checkpoints and output go to `HANDWRITING_DATA` (default `~/handwriting-data`), outside the repository.
 

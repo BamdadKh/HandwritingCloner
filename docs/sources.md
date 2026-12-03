@@ -1,6 +1,6 @@
 # Sources and confidence
 
-Checked 2026-12-02. Nothing here has been run or benchmarked yet.
+Checked 2026-12-02. None of these models or datasets has been run or benchmarked here.
 
 ## Pages read
 

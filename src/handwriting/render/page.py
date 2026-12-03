@@ -3,22 +3,30 @@
 Positions are fractions of page width and height, from the top left. Items:
 
 - ``text``: ``at``, ``text``
-- ``math``: ``at``, ``latex`` (drawn as a placeholder for now)
+- ``math``: ``at``, ``latex`` (the subset in :mod:`handwriting.maths.parse`)
 - ``box``, ``circle``, ``cross_out``: ``around`` (an item id) or ``from``/``to``
 - ``line``, ``arrow``: ``from``, ``to`` (point or item id), arrow ``curve``
 - ``axes``: ``from``, ``to``
 - ``curve``: ``points``
 """
 
+import warnings
 from collections.abc import Callable
 
 import numpy as np
 
 from ..ink.stroke import Stroke, bounds, translate_scale
+from ..maths.layout import layout_math
+from ..maths.library import SymbolLibrary
+from ..maths.parse import MathError
 from . import shapes
 
 PAGE_SIZE = (1404, 1872)
 LINE_HEIGHT = 48.0
+# Pixels per em of math. Capitals are 0.7 em, so this matches text and is a bit larger.
+MATH_EM = 60.0
+# Math wider than this many pages would be unreadable once shrunk to fit.
+MAX_SHRINK = 2.5
 GAP = 12.0
 
 _WRITTEN = {"text": "text", "math": "latex"}
@@ -27,6 +35,8 @@ _CONNECTING = {"line", "arrow", "axes"}
 
 # Takes a string and returns strokes for one line, about 1 unit tall.
 TextWriter = Callable[[str], list[Stroke]]
+# Adds pressure and width to strokes whose line height is the second argument.
+Presser = Callable[[list[Stroke], float], list[Stroke]]
 
 
 class PageError(ValueError):
@@ -59,9 +69,19 @@ def validate_page(page: dict) -> list[dict]:
             field = _WRITTEN[item["type"]]
             if not isinstance(item.get(field), str) or not item[field].strip():
                 raise PageError(f"{item['type']} needs '{field}'")
-            if not _is_point(item.get("at")):
-                raise PageError(f"{item['type']} needs 'at' as [x, y]")
+            if not _is_point(item.get("at")) or not all(0 <= v <= 1 for v in item["at"]):
+                raise PageError(f"{item['type']} needs 'at' as [x, y] on the page")
             written.add(item.get("id"))
+            if item["type"] == "math":
+                # Lay it out once, so unreadable math is rejected here and not mid-page.
+                try:
+                    strokes = layout_math(item[field], np.random.default_rng(0))
+                except MathError as error:
+                    raise PageError(f"unreadable math {item[field]!r}: {error}") from None
+                if strokes:
+                    x0, y0, x1, y1 = bounds(strokes)
+                    if (x1 - x0) * MATH_EM > MAX_SHRINK * PAGE_SIZE[0] or (y1 - y0) * MATH_EM > PAGE_SIZE[1]:
+                        raise PageError(f"math too large for the page, split it: {item[field][:60]!r}")
 
     def check_end(value, kind):
         if isinstance(value, str):
@@ -106,11 +126,13 @@ def placeholder_writer(text: str) -> list[Stroke]:
     return strokes
 
 
-def _place(strokes, x, y, size) -> list[Stroke]:
-    """Scale written strokes into the page with their top left at (x, y)."""
+def _place(strokes, x, y, size, scale) -> list[Stroke]:
+    """Scale written strokes into the page with their top left at (x, y).
+
+    Anything too wide for the page is shrunk to fit.
+    """
     x0, y0, x1, _ = bounds(strokes)
-    scale = LINE_HEIGHT
-    if (x1 - x0) * scale > size[0] - x - GAP:
+    if x1 > x0 and (x1 - x0) * scale > size[0] - x - GAP:
         scale = max(size[0] - x - GAP, LINE_HEIGHT) / (x1 - x0)
     return translate_scale(strokes, x - x0 * scale, y - y0 * scale, scale)
 
@@ -133,8 +155,14 @@ def render_page(
     writer: TextWriter = placeholder_writer,
     size: tuple[int, int] = PAGE_SIZE,
     seed: int | None = None,
+    library: SymbolLibrary | None = None,
+    presser: Presser | None = None,
 ) -> list[Stroke]:
-    """Strokes in page pixels. Text and math that collide are moved down."""
+    """Strokes in page pixels. Text and math that collide are moved down.
+
+    Math symbols come from ``library``, then ``writer``, then built-in shapes.
+    ``presser`` is applied to text and math, not to drawn shapes.
+    """
     items = validate_page(page)
     rng = np.random.default_rng(seed)
     scale = np.array(size, dtype=np.float64)
@@ -145,15 +173,24 @@ def render_page(
     for item in sorted((i for i in items if i["type"] in _WRITTEN), key=lambda i: i["at"][1]):
         x, y = np.array(item["at"]) * scale
         words = item[_WRITTEN[item["type"]]]
-        strokes = (writer if item["type"] == "text" else placeholder_writer)(words)
+        if item["type"] == "text":
+            strokes, unit = writer(words), LINE_HEIGHT
+        else:
+            # The zigzag stand-in must not take the place of letters in math.
+            letters = None if writer is placeholder_writer else writer
+            strokes, unit = layout_math(words, rng, library, letters), MATH_EM
         if not strokes:
             continue
-        strokes = _place(strokes, x, y, size)
+        if presser:
+            strokes = presser(strokes, LINE_HEIGHT / unit)
+        strokes = _place(strokes, x, y, size, unit)
         rect = bounds(strokes)
         while hit := next((other for other in taken if _overlap(rect, other)), None):
             shift = hit[3] - rect[1] + GAP
             strokes = translate_scale(strokes, dy=shift)
             rect = bounds(strokes)
+        if rect[3] > size[1]:
+            warnings.warn(f"{item['type']} runs off the bottom of the page: {words[:40]!r}", stacklevel=2)
         taken.append(rect)
         if "id" in item:
             rects[item["id"]] = rect

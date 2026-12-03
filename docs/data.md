@@ -39,7 +39,7 @@ Calibration pages give free labels, because the text is chosen in advance. Amoun
 | C. Shapes | arrows at many lengths and angles, boxes, circles, braces, axes, cross-outs | 2 pages |
 | D. Worked problems | problems solved as they normally would be | as many as exist |
 
-`python -m handwriting sheets` makes sets A-C as PDFs. Sentence pages are matched to their text by line order, so each ruled line holds exactly one sentence.
+`python -m handwriting sheets` makes sets A-C as PDFs. Sentence pages are matched to their text by line order, so each ruled line holds exactly one sentence. Symbol pages are cut by their boxes with `import-symbols`; each import adds to the library. Nothing reads set C yet.
 
 Samples should be written at normal speed. Careful "sample" handwriting teaches the model the wrong thing.
 
@@ -51,6 +51,6 @@ Sets A-C use the writer's usual pen and thickness. Version 1 supports one pen.
 2. Split into lines by vertical position. Attach late dots and crosses to the line and word they overlap.
 3. Match each line to its text.
 4. Resample and scale to the common point format.
-5. Set aside about 10% of lines that are never trained on.
+5. Set aside about 10% of lines that are never trained on. Training does this and saves them beside the checkpoint for `blind-test`.
 
 Old notes: each page is rendered, transcribed by Claude, then corrected by hand. This sends page images to Anthropic, so private pages are left out.

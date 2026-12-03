@@ -7,6 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 PAGE = (1404, 1872)
 DPI = 226
 LINES_PER_PAGE = 10
+# The symbol sheets: five boxes per symbol, one symbol per row.
+SYMBOL_COLUMNS, SYMBOL_ROWS, SYMBOL_REPEATS = 5, 12, 5
 MARGIN = 90
 
 SENTENCES = """
@@ -108,17 +110,28 @@ def sentence_pages(sentences: list[str] = SENTENCES) -> list[Image.Image]:
     return pages
 
 
+def grid_cell(index: int, columns: int, rows: int) -> tuple[int, int, int, int]:
+    """(x0, y0, x1, y1) in page pixels of one box on a grid sheet."""
+    cell_w = (PAGE[0] - 2 * MARGIN) // columns
+    cell_h = (PAGE[1] - 160) // rows
+    x = MARGIN + (index % columns) * cell_w
+    y = 100 + (index // columns) * cell_h
+    return x, y, x + cell_w, y + cell_h
+
+
+def symbol_labels() -> list[str]:
+    """The label of every box on the symbol sheets, in order."""
+    return [symbol for symbol in SYMBOLS for _ in range(SYMBOL_REPEATS)]
+
+
 def grid_pages(title: str, labels: list[str], columns: int, rows: int) -> list[Image.Image]:
     """One labelled box per item."""
     pages = []
-    cell_w = (PAGE[0] - 2 * MARGIN) // columns
-    cell_h = (PAGE[1] - 160) // rows
     for first in range(0, len(labels), columns * rows):
         page, pen = _blank(f"{title} {first // (columns * rows) + 1}")
         for i, label in enumerate(labels[first : first + columns * rows]):
-            x = MARGIN + (i % columns) * cell_w
-            y = 100 + (i // columns) * cell_h
-            pen.rectangle((x, y, x + cell_w, y + cell_h), outline=190, width=2)
+            x, y, x1, y1 = grid_cell(i, columns, rows)
+            pen.rectangle((x, y, x1, y1), outline=190, width=2)
             pen.text((x + 8, y + 4), label, font=_font(24), fill=110)
         pages.append(page)
     return pages
@@ -130,8 +143,7 @@ def write_sheets(folder: str | Path) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
     sets = {
         "sentences.pdf": sentence_pages(),
-        # Five boxes per symbol, one symbol per row.
-        "symbols.pdf": grid_pages("Math symbols", [s for s in SYMBOLS for _ in range(5)], 5, 12),
+        "symbols.pdf": grid_pages("Math symbols", symbol_labels(), SYMBOL_COLUMNS, SYMBOL_ROWS),
         "shapes.pdf": grid_pages("Shapes", SHAPES, 2, 4),
     }
     paths = []

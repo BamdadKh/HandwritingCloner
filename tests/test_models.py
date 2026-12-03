@@ -1,8 +1,10 @@
 import numpy as np
 import torch
 
-from handwriting.data.samples import make_sample
+from handwriting.__main__ import main
+from handwriting.data.samples import load_samples, make_sample
 from handwriting.ink.stroke import Stroke
+from handwriting.judge import blind_sheet
 from handwriting.pen.model import PenModel, loss_fn
 from handwriting.pen.sample import Writer
 from handwriting.pen.train import load_checkpoint, make_batch, train
@@ -70,5 +72,26 @@ def test_pressure_model_learns_and_annotates(tmp_path):
     first = pressure.train(samples, path, epochs=1, log=lambda m: None)
     last = pressure.train(samples, path, epochs=40, log=lambda m: None)
     assert last < first
-    result = pressure.Presser(path)([Stroke([(0, 0), (50, 10), (100, 0)])])
+    presser = pressure.Presser(path)
+    line = Stroke([(300, 500), (350, 510), (400, 500)])
+    result = presser([line])
     assert all(((s.pressure >= 0) & (s.pressure <= 1)).all() and len(s.width) == len(s) for s in result)
+    # The line stays where it was, and width follows its size.
+    assert np.allclose(result[0].xy[[0, -1]], line.xy[[0, -1]])
+    double = presser([Stroke(line.xy * 2)])
+    assert np.allclose(double[0].width, 2 * result[0].width, rtol=1e-4)
+    assert presser([]) == []
+
+
+def test_blind_test_uses_held_out_lines(tmp_path):
+    checkpoint = tmp_path / "pen.pt"
+    train(tiny_samples(), checkpoint, epochs=1, hidden=16, device="cpu", log=lambda m: None)
+    held = load_samples(tmp_path / "pen.held-out.jsonl")
+    assert len(held) == 1 and held[0].text in {"ab", "ba", "aab", "abb"}
+
+    main(["blind-test", str(checkpoint), "--seed", "1", "--out", str(tmp_path / "t.png")])
+    assert (tmp_path / "t.png").exists()
+    assert (tmp_path / "t.key.txt").read_text(encoding="utf-8") in {"1: real\n", "1: generated\n"}
+
+    _, key = blind_sheet(tiny_samples(), Writer(checkpoint, seed=1), count=4, seed=2)
+    assert sorted(key) == ["generated", "generated", "real", "real"]

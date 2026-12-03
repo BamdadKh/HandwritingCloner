@@ -1,6 +1,8 @@
 # Handwriting samples (private: this repo is public)
 *.rm
 *.rmdoc
+*.jsonl
+symbols.json
 /data/
 /samples/
 /out/
