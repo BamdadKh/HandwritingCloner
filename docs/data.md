@@ -34,10 +34,12 @@ Calibration pages give free labels, because the text is chosen in advance. Amoun
 
 | Set | What | Starting amount |
 |---|---|---|
-| A. Cursive lines | given sentences copied, one per ruled line | 10 pages (about 200 lines), later up to 30-50 |
-| B. Math symbols | digits, letters, Greek, operators, one per box, 5 or more times each | 3-5 pages |
+| A. Cursive lines | given sentences copied, one per ruled line | 5 pages (50 lines) to start; about 200 lines or more is likely needed |
+| B. Math symbols | digits, letters, Greek, operators, one per box, 5 times each | 9 pages |
 | C. Shapes | arrows at many lengths and angles, boxes, circles, braces, axes, cross-outs | 2 pages |
 | D. Worked problems | problems solved as they normally would be | as many as exist |
+
+`python -m handwriting sheets` makes sets A-C as PDFs. Sentence pages are matched to their text by line order, so each ruled line holds exactly one sentence.
 
 Samples should be written at normal speed. Careful "sample" handwriting teaches the model the wrong thing.
 
