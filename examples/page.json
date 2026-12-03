@@ -1,0 +1,14 @@
+{
+  "items": [
+    {"id": "t1", "type": "text", "at": [0.08, 0.08], "text": "Integrate by parts"},
+    {"id": "m1", "type": "math", "at": [0.12, 0.18], "latex": "\\int x e^x dx = x e^x - e^x + C"},
+    {"type": "box", "around": "m1"},
+    {"id": "t2", "type": "text", "at": [0.60, 0.34], "text": "u = x"},
+    {"type": "arrow", "from": "t2", "to": "m1", "curve": 0.2},
+    {"type": "axes", "from": [0.12, 0.50], "to": [0.60, 0.72]},
+    {"type": "curve", "points": [[0.14, 0.70], [0.24, 0.66], [0.36, 0.60], [0.48, 0.52]]},
+    {"id": "t3", "type": "text", "at": [0.66, 0.62], "text": "wrong sign"},
+    {"type": "cross_out", "around": "t3"},
+    {"type": "circle", "around": "t2"}
+  ]
+}
