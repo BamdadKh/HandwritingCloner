@@ -1,6 +1,6 @@
 # Design
 
-A proposal. None of this is built yet, and details will change once real stroke data is available.
+Parts of this are built (see [next-steps.md](next-steps.md)). Details will change once real stroke data is available.
 
 ## Pipeline
 
@@ -59,17 +59,18 @@ Raw files are kept untouched, and everything else is generated from them.
 ```
 HandwritingCloner/
   docs/
-  src/
+  examples/     sample page description
+  src/handwriting/
     ink/        read, resample, draw strokes
-    data/       line splitting, text matching, public dataset loaders
+    data/       calibration sheets, line splitting, IAM-OnDB loader
     pen/        cursive model: train, sample
     pressure/   pressure and width model
-    render/     page description, math, shapes
+    render/     page description and shapes
     solver/     example retrieval, claude -p calls
   tests/
 ```
 
-Data and checkpoints live outside the repository. The code takes their location from a setting.
+Data and checkpoints live outside the repository, in the folder named by `HANDWRITING_DATA` (default `~/handwriting-data`).
 
 ## Solver details
 

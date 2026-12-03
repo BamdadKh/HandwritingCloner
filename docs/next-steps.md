@@ -4,8 +4,29 @@ Last updated 2026-12-02.
 
 ## State
 
-- Done: research and planning (these docs).
-- Not done: no code, no project software installed, nothing tested, no data collected.
+Built and covered by tests, using synthetic data only:
+
+- Reading `.rm` pages and `.rmdoc` notebooks, resampling, preview images
+- Calibration sheets, line splitting, IAM-OnDB loader
+- Pen model: training, fine-tuning, sampling
+- Pressure and width model
+- Page renderer for lines, arrows, boxes, circles, axes, curves and cross-outs
+- Solver interface: example retrieval, prompt, reply checking
+
+Not built:
+
+- Math layout (math is drawn as a placeholder)
+- Using the pressure model's output in rendered pages
+- Independent checking of solver answers
+- reMarkable output
+
+Checked beyond the tests: trained on a made-up alphabet of three shapes, the pen model learns to follow the text and writes most short words correctly, with occasional wrong letters and stray strokes. This says little about real cursive.
+
+Not verified:
+
+- No real tablet file, IAM-OnDB file or handwriting has been used.
+- The solver has not been run against Claude.
+- Nothing has been trained on a GPU.
 
 ## Decided
 
@@ -16,20 +37,14 @@ Last updated 2026-12-02.
 - The cursive model and pressure model are written for this project.
 - Plans live as files in `docs/`.
 
-## Next: stroke data from the tablet
+## Next: real data
 
-Needed: three notebooks covering normal writing, math, and diagrams with arrows. They are copied over USB ([data.md](data.md)), parsed with `rmscene` and redrawn.
+1. Three notebooks covering normal writing, math, and diagrams with arrows, copied over USB ([data.md](data.md)). Pass test: redrawn pages look like the originals.
+2. IAM-OnDB ([registration](https://fki.tic.heia-fr.ch/databases/iam-on-line-handwriting-database), non-commercial research use), then pretraining on the 3060 Ti.
+3. Written calibration sheets, then fine-tuning.
+4. About 20 already-solved problems to test Haiku against.
 
-Pass test: redrawn pages look like the originals.
-
-## Work that doesn't need the tablet
-
-- Register for [IAM-OnDB](https://fki.tic.heia-fr.ch/databases/iam-on-line-handwriting-database) (non-commercial research use).
-- Update the NVIDIA driver on the training PC and confirm `nvidia-smi` shows the card.
-- Collect about 20 already-solved problems to test Haiku against.
-- Write the calibration sentences and symbol sheets ([data.md](data.md), sets A-C).
-- Run the synthesis toolkit smoke test ([build-plan.md](build-plan.md), phase 2).
-- Build the page description renderer for shapes and arrows (phase 7).
+On the training PC, PyTorch needs the CUDA build; the default Windows package is CPU only.
 
 ## Open questions
 

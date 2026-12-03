@@ -2,7 +2,7 @@
 
 A program that writes in a particular person's cursive handwriting, including math, diagrams and arrows, and works problems the way that person does. The first output is a preview image. Writing to a reMarkable tablet is planned for later.
 
-**Status:** planning. There is no code yet.
+**Status:** early. The code runs on synthetic data; no real handwriting has been used yet, and math layout is not built. Details are in [docs/next-steps.md](docs/next-steps.md).
 
 ## How it works
 
@@ -18,6 +18,30 @@ A program that writes in a particular person's cursive handwriting, including ma
 
 - Tablet: reMarkable Paper Pure
 - Training: an NVIDIA RTX 3060 Ti (8 GB)
+
+## Running it
+
+Requires Python 3.12 or newer. Setup and tests:
+
+```
+python -m pip install -e ".[test]"
+python -m pytest
+```
+
+Commands, as `python -m handwriting <command>`:
+
+| Command | What it does |
+|---|---|
+| `sheets` | makes the calibration PDFs |
+| `redraw` | redraws `.rm` or `.rmdoc` pages as images |
+| `import-lines` | turns written sentence sheets into training samples |
+| `import-iam` | turns IAM-OnDB into training samples |
+| `train-pen` | trains the pen model, or fine-tunes it with `--init` |
+| `train-pressure` | trains the pressure and width model |
+| `render` | renders a page description such as [examples/page.json](examples/page.json) |
+| `solve` | solves a problem with Claude and renders the page |
+
+Each command lists its options with `--help`. Data, checkpoints and output go to `HANDWRITING_DATA` (default `~/handwriting-data`), outside the repository.
 
 ## Documentation
 

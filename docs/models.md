@@ -25,6 +25,7 @@ Cursive is harder than print: letters join, their shapes depend on their neighbo
 - Variation comes built in: each run samples differently, and one "neatness" setting controls how much.
 - It is small, which suits 8 GB.
 - With one target writer, fine-tuning *is* the style step. No separate style network.
+- One departure from the paper: the attention window's mixture weights are normalised.
 
 **Build steps**
 
