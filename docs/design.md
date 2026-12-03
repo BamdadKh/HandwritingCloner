@@ -1,0 +1,79 @@
+# Design
+
+A proposal. None of this is built yet, and details will change once we see real stroke data.
+
+## Pipeline
+
+```
+problem or request
+      |
+      v
+Solver (Claude Haiku 5.5 + your similar worked examples)
+      |  page description (JSON)
+      v
+Layout (positions, line wrapping, collision checks)
+      |
+      +-- text ----------> cursive pen model
+      +-- math ----------> TeX positions + your symbols
+      +-- shapes/arrows -> geometry + your wobble
+      |
+      v
+Pressure and width model
+      |
+      v
+Strokes -> preview image now, reMarkable later
+```
+
+## Page description
+
+What the solver produces and the renderer draws. Positions are fractions of page width and height, from the top left.
+
+```json
+{
+  "items": [
+    {"id": "t1", "type": "text", "at": [0.08, 0.10], "text": "Integrate by parts"},
+    {"id": "m1", "type": "math", "at": [0.12, 0.18], "latex": "\\int x e^x dx = x e^x - e^x + C"},
+    {"id": "b1", "type": "box", "around": "m1"},
+    {"id": "t2", "type": "text", "at": [0.60, 0.40], "text": "u = x"},
+    {"id": "a1", "type": "arrow", "from": "t2", "to": "m1", "curve": 0.2}
+  ]
+}
+```
+
+Other types: `line`, `circle`, `axes`, `curve`, `cross_out`.
+
+An LLM is likely to be rough at exact positions. So the layout step, not the solver, should settle final spacing and prevent overlaps.
+
+## Stroke formats
+
+| Stage | Per point |
+|---|---|
+| Raw from tablet | x, y, speed, direction, width, pressure |
+| Pen model | dx, dy, pen up (even spacing, scaled to line height) |
+| After pressure model | x, y, pressure, width, speed |
+
+Keep the raw files untouched and generate everything else from them.
+
+## Code layout
+
+```
+HandwritingCloner/
+  docs/
+  src/
+    ink/        read, resample, draw strokes
+    data/       line splitting, text matching, public dataset loaders
+    pen/        cursive model: train, sample
+    pressure/   pressure and width model
+    render/     page description, math, shapes
+    solver/     example retrieval, claude -p calls
+  tests/
+```
+
+Data and checkpoints live outside the repository. The code takes their location from a setting.
+
+## Solver details
+
+- Store each worked problem as: subject, topic, problem, your solution, page image.
+- Pick examples by subject and topic first. Add smarter search only if that picks badly.
+- Keep a short written "how I solve things" note, which you correct by hand.
+- Check numerical or symbolic answers separately where possible (for example with SymPy) before writing them out.
